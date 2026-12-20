@@ -1,0 +1,16 @@
+# Rust build artifacts
+engine/target/
+
+# Python caches & virtualenvs
+**/__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Training artifacts (keep checkpoints/exports on RunPod Network Volume)
+training/checkpoints/
+training/exports/
+*.pt
+*.pt.tmp
+*.onnx
+*.onnx.data

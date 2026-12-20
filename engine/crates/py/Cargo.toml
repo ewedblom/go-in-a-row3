@@ -1,0 +1,13 @@
+[package]
+name = "gorow-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "gorow_py"
+crate-type = ["cdylib"]
+
+[dependencies]
+gorow-core = { path = "../core" }
+pyo3 = { version = "0.22", features = ["extension-module"] }
