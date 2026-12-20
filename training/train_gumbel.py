@@ -401,6 +401,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fast-actions", type=int, default=8, help="Max considered actions during fast search")
     parser.add_argument("--full-actions", type=int, default=16, help="Max considered actions during full search")
     parser.add_argument("--max-plies", type=int, default=220, help="Max plies per self-play game before draw")
+    parser.add_argument(
+        "--random-opening-prob",
+        type=float,
+        default=0.0,
+        help="Probability of starting a self-play game with 1..random_opening_max_plies random moves",
+    )
+    parser.add_argument(
+        "--random-opening-max-plies",
+        type=int,
+        default=0,
+        help="Max random opening plies when opening randomization triggers (0 disables)",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-dir", type=str, default="checkpoints")
     parser.add_argument("--checkpoint-every-minutes", type=float, default=30.0)
@@ -509,6 +521,8 @@ def main(argv: list[str] | None = None) -> None:
                 fast_max_considered_actions=args.fast_actions,
                 full_max_considered_actions=args.full_actions,
                 max_plies=args.max_plies,
+                random_opening_prob=args.random_opening_prob,
+                random_opening_max_plies=args.random_opening_max_plies,
                 seed=args.seed + rank * 100_003,
             )
             runner = SelfPlayRunner(pool=pool, device=device, use_amp=use_amp, amp_dtype=amp_dtype)
@@ -518,7 +532,8 @@ def main(argv: list[str] | None = None) -> None:
                 print(
                     f"[selfplay] warming up replay buffer to {warmup_target} samples/rank "
                     f"(num_games={args.num_games}/rank, fast_sims={args.fast_sims}, "
-                    f"full_sims={args.full_sims}, p_full={args.full_search_prob})..."
+                    f"full_sims={args.full_sims}, p_full={args.full_search_prob}, "
+                    f"rand_open={args.random_opening_prob}x{args.random_opening_max_plies})..."
                 )
             t_warm = time.time()
             runner.generate_into(ema_model, buf, target_new_samples=warmup_target)

@@ -138,6 +138,8 @@ case "${MODE}" in
       --min-buffer 4096 \
       --samples-per-step 64 \
       --num-games 256 \
+      --random-opening-prob 0.6 \
+      --random-opening-max-plies 6 \
       --checkpoint-dir checkpoints/pilot \
       ${RESUME_ARGS[@]+"${RESUME_ARGS[@]}"} \
       ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
@@ -160,6 +162,8 @@ case "${MODE}" in
       --min-buffer 4096 \
       --samples-per-step 64 \
       --num-games 256 \
+      --random-opening-prob 0.6 \
+      --random-opening-max-plies 6 \
       --checkpoint-dir checkpoints/main \
       ${RESUME_ARGS[@]+"${RESUME_ARGS[@]}"} \
       ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}

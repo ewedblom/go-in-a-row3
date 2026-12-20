@@ -29,6 +29,8 @@ pub struct SelfPlayConfig {
     pub c_puct: f32,
     pub draw_utility: f32,
     pub max_plies: u16,
+    pub random_opening_prob: f32,
+    pub random_opening_max_plies: u16,
     pub seed: u64,
 }
 
@@ -46,6 +48,8 @@ impl Default for SelfPlayConfig {
             c_puct: 1.5,
             draw_utility: 0.0,
             max_plies: 220,
+            random_opening_prob: 0.0,
+            random_opening_max_plies: 0,
             seed: 42,
         }
     }
@@ -129,7 +133,7 @@ impl SelfPlayPool {
         let mut rng = Rng::new(cfg.seed);
         let mut slots = Vec::with_capacity(num_games);
         for _ in 0..num_games {
-            let board = Board::new();
+            let board = Self::make_initial_board(&cfg, &mut rng);
             let (search_cfg, is_full) = Self::sample_search_config(&cfg, &mut rng);
             let mut search = GumbelSearch::new(search_cfg.clone());
             let move_seed = rng.next_u64();
@@ -165,6 +169,52 @@ impl SelfPlayPool {
 
     pub fn drain_samples(&mut self) -> SampleBatch {
         self.samples.take()
+    }
+
+    fn make_initial_board(cfg: &SelfPlayConfig, rng: &mut Rng) -> Board {
+        let mut board = Board::new();
+        if cfg.random_opening_max_plies == 0 || cfg.random_opening_prob <= 0.0 {
+            return board;
+        }
+        if rng.next_f32() >= cfg.random_opening_prob {
+            return board;
+        }
+        let target_plies = 1 + (rng.next_u64() as usize % cfg.random_opening_max_plies as usize);
+        let mut candidates = Vec::with_capacity(CELL_COUNT);
+        for _ in 0..target_plies {
+            if board.status != GameStatus::Playing {
+                break;
+            }
+            let mask = board.legal_mask();
+            let prefer_center = rng.next_f32() < 0.8;
+            candidates.clear();
+            if prefer_center {
+                for r in 2..=10 {
+                    for c in 2..=10 {
+                        let idx = r * 13 + c;
+                        if mask[idx] {
+                            candidates.push(idx);
+                        }
+                    }
+                }
+            }
+            if candidates.is_empty() {
+                for (idx, &legal) in mask.iter().enumerate() {
+                    if legal {
+                        candidates.push(idx);
+                    }
+                }
+            }
+            if candidates.is_empty() {
+                break;
+            }
+            let pick = candidates[rng.next_u64() as usize % candidates.len()];
+            let _ = board.play(pick);
+        }
+        if board.status != GameStatus::Playing {
+            return Board::new();
+        }
+        board
     }
 
     fn sample_search_config(cfg: &SelfPlayConfig, rng: &mut Rng) -> (GumbelConfig, bool) {
@@ -264,7 +314,7 @@ impl SelfPlayPool {
                     let added = Self::finalize_game(&slot.history, &slot.board, &mut self.samples);
                     self.stats.total_samples_emitted += added as u64;
 
-                    slot.board = Board::new();
+                    slot.board = Self::make_initial_board(&self.config, &mut self.rng);
                     slot.history.clear();
                 }
 
@@ -396,5 +446,23 @@ mod tests {
         for &s in &batch.survival {
             assert!(s <= 2);
         }
+    }
+
+    #[test]
+    fn random_opening_places_legal_initial_plies() {
+        let cfg = SelfPlayConfig {
+            num_games: 16,
+            fast_sims: 2,
+            full_sims: 4,
+            full_search_prob: 0.5,
+            max_plies: 30,
+            random_opening_prob: 1.0,
+            random_opening_max_plies: 6,
+            seed: 7,
+            ..SelfPlayConfig::default()
+        };
+        let pool = SelfPlayPool::new(cfg);
+        let non_empty = pool.slots.iter().filter(|s| s.board.ply >= 1 && s.board.ply <= 6).count();
+        assert_eq!(non_empty, 16, "expected all slots to have 1..=6 random opening plies");
     }
 }

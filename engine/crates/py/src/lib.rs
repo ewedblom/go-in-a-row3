@@ -167,6 +167,8 @@ impl PySelfPlayPool {
         c_puct=1.5,
         draw_utility=0.0,
         max_plies=220,
+        random_opening_prob=0.0,
+        random_opening_max_plies=0,
         seed=42
     ))]
     #[allow(clippy::too_many_arguments)]
@@ -182,6 +184,8 @@ impl PySelfPlayPool {
         c_puct: f32,
         draw_utility: f32,
         max_plies: u16,
+        random_opening_prob: f32,
+        random_opening_max_plies: u16,
         seed: u64,
     ) -> Self {
         let cfg = SelfPlayConfig {
@@ -196,6 +200,8 @@ impl PySelfPlayPool {
             c_puct,
             draw_utility,
             max_plies,
+            random_opening_prob,
+            random_opening_max_plies,
             seed,
         };
         let n = cfg.num_games;
